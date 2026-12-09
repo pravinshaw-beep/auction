@@ -3,18 +3,15 @@
 // ============================================================
 window.AUCTION_CONFIG = {
 
-  // 1) Paste your Firebase web app config here (see README step 1).
-  //    Until you do, the page runs in DEMO MODE (only works across
-  //    tabs on one device — good for practising).
-  firebase: {
-    apiKey: "PASTE_API_KEY",
-    authDomain: "PASTE.firebaseapp.com",
-    databaseURL: "https://PASTE-default-rtdb.firebaseio.com",
-    projectId: "PASTE",
-    appId: "PASTE"
+  // 1) Supabase connection (live sync between phones).
+  //    Paste the project's "Publishable key" (starts with sb_publishable_)
+  //    or the legacy "anon public" key in place of PASTE_KEY_HERE.
+  supabase: {
+    url: "https://vglwbylqrhzjzjkjzhil.supabase.co",
+    anonKey: "PASTE_KEY_HERE"
   },
 
-  // 2) PINs — CHANGE THESE before sharing the links.
+  // 2) PINs — change these if you like.
   pins: {
     admin:  "9999",   // you, the auctioneer
     susi:   "1111",   // Captain Susi
