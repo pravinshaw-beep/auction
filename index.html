@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07090e">
+<title>Auction Night – Live</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800;1,900&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#07090e;--panel:#151a25;--line:#262d3b;--ink:#f4f6fa;--mute:#98a2b5;--live:#e4062b;--red:#d7263d;--redD:#8e1022;--blue:#2563eb;--blueD:#112f7a;--hot:#ffd23f;--ok:#22c55e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.x{font-family:"Barlow Condensed",Impact,sans-serif;font-style:italic;font-weight:800;text-transform:uppercase;letter-spacing:.01em;line-height:.95}
+.wrap{max-width:1240px;margin:0 auto}
+button{font:inherit;cursor:pointer;min-height:44px;padding:0 16px;border:0;border-radius:6px;background:var(--panel);color:var(--ink);font-weight:600;touch-action:manipulation}
+button:disabled{opacity:.35;cursor:not-allowed}
+button:focus-visible,input:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+h2{font-size:36px;margin:0 0 16px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.bar{background:linear-gradient(180deg,#141925,#0b0e15);border-bottom:3px solid var(--live);padding:10px max(4vw,14px)}
+.bar .wrap{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap}
+.logo{display:flex;align-items:center}
+.logo b{background:#fff;color:#07090e;padding:6px 16px 6px 12px;font-size:30px;clip-path:polygon(0 0,100% 0,92% 100%,0 100%)}
+.logo span{background:var(--live);color:#fff;padding:6px 18px;font-size:30px;margin-left:-6px;clip-path:polygon(8% 0,100% 0,92% 100%,0 100%)}
+.live{display:flex;align-items:center;gap:8px;font-size:20px;color:#fff}
+.live i{width:12px;height:12px;border-radius:50%;background:var(--live);animation:pulse 1.4s infinite}
+.live.off i{background:#5b6475;animation:none}.live.off{color:var(--mute)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 #e4062b88}70%{box-shadow:0 0 0 10px #e4062b00}100%{box-shadow:0 0 0 0 #e4062b00}}
+.lotno{margin-left:auto;font-size:22px;color:var(--mute)}.lotno b{color:#fff}
+.bar button{background:#ffffff14}
+.role{font:800 italic 18px "Barlow Condensed",sans-serif;text-transform:uppercase;background:#fff;color:#07090e}
+.role.s{background:var(--red);color:#fff}.role.d{background:var(--blue);color:#fff}.role.a{background:var(--hot)}
+@media(max-width:600px){.logo b,.logo span{font-size:22px}.live{font-size:16px}#copyBtn{display:none}.bar button{min-height:40px;padding:0 12px;font-size:14px}.lotno{font-size:18px}}
+.notice{padding:10px max(4vw,14px);background:#ffd23f1a;border-bottom:1px solid #ffd23f55;font-size:15px}
+.notice b{color:var(--hot)}
+</style>
+<header class="bar"><div class="wrap">
+  <div class="logo x"><b>Auction</b><span>Night</span></div>
+  <div class="live x off" id="conn"><i></i><span>Connecting</span></div>
+  <div class="lotno x" id="lotno"></div>
+  <button data-act="undo" id="undoBtn" hidden>↶ Undo</button>
+  <button data-act="copy" id="copyBtn">Copy results</button>
+  <button class="role" id="roleBtn" data-act="who">Viewer</button>
+</div></header>
+<div class="notice" id="notice" hidden></div>
+
+<style>
+.stepw{padding:14px max(4vw,14px) 0}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.st{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--panel);color:var(--mute);clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%)}
+.st b{font-size:34px;line-height:1}.st div{display:flex;flex-direction:column}
+.st strong{font:800 italic 22px/1 "Barlow Condensed",sans-serif;text-transform:uppercase}
+.st small{font-size:13px}
+.st.on{background:#fff;color:#07090e}.st.on b{color:var(--live)}.st.ok{color:#cbd3e1}
+@media(max-width:640px){.st small{display:none}.st{padding:8px 10px;gap:8px}.st b{font-size:24px}.st strong{font-size:16px}}
+</style>
+<div class="stepw"><nav class="steps wrap" id="steps"></nav></div>
+
+<style>
+.stage{padding:18px max(4vw,14px) 26px}
+.room{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:stretch}
+.tb{position:relative;display:flex;flex-direction:column;background:var(--panel);border-radius:4px;overflow:hidden;transition:transform .25s,box-shadow .25s}
+.tb .hd{padding:14px 18px 22px;color:#fff;clip-path:polygon(0 0,100% 0,100% 78%,0 100%)}
+.tb.s .hd{background:linear-gradient(120deg,var(--red),var(--redD))}.tb.d .hd{background:linear-gradient(120deg,var(--blue),var(--blueD))}
+.tb .nm{font-size:34px}.tb .cp{font-size:14px;opacity:.9;font-weight:600}
+.tb .bd{padding:6px 18px 18px;display:flex;flex-direction:column;gap:10px;flex:1}
+.lbl{font-size:13px;color:var(--mute);font-weight:600}
+.tb .pv{font-size:clamp(40px,4.6vw,60px);white-space:nowrap}
+.slots{display:flex;gap:4px;flex-wrap:wrap}
+.slots i{width:14px;height:20px;background:#ffffff1c;transform:skewX(-14deg)}
+.tb.s .slots i.f{background:var(--red)}.tb.d .slots i.f{background:var(--blue)}
+.mx{font-size:14px;color:var(--mute)}.mx b{color:#fff}
+.tb .bid,.status{margin-top:auto;min-height:62px;font:800 italic 26px "Barlow Condensed",sans-serif;text-transform:uppercase;color:#fff;border-radius:6px}
+.tb.s .bid{background:var(--red)}.tb.d .bid{background:var(--blue)}
+.tb .bid:disabled,.status{opacity:1;background:#ffffff0d!important;color:var(--mute);font-size:20px;border:1px dashed #ffffff26;display:grid;place-items:center;text-align:center;padding:0 8px}
+.tb.lead .bid:disabled,.tb.lead .status{background:var(--hot)!important;color:#07090e;border:0}
+.tb.lead{box-shadow:0 0 0 3px var(--hot),0 0 40px #ffd23f33;transform:translateY(-4px)}
+.tb.lead::after{content:"LEADING";position:absolute;top:12px;right:-30px;transform:rotate(35deg);background:var(--hot);color:#07090e;font:800 italic 13px "Barlow Condensed",sans-serif;padding:3px 34px}
+.you{display:inline-block;margin-left:8px;background:#fff;color:#07090e;font:800 italic 13px "Barlow Condensed",sans-serif;padding:2px 8px;vertical-align:middle;border-radius:3px}
+</style>
+<style>
+.gfx{position:relative;background:linear-gradient(160deg,#1b2231,#0e121a);border-radius:4px;overflow:hidden;display:flex;flex-direction:column;min-height:420px;border:1px solid var(--line)}
+.gfx::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,#ffffff05 0 2px,#0000 2px 14px);pointer-events:none}
+.tag{align-self:flex-start;background:var(--live);color:#fff;padding:6px 22px 6px 16px;font-size:20px;clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,0 100%)}
+.gin{position:relative;padding:18px clamp(18px,3vw,30px) 24px;display:flex;flex-direction:column;flex:1}
+.r1{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.pn{font-size:clamp(48px,6.5vw,92px);overflow-wrap:break-word;text-wrap:balance;margin-top:4px}
+.lt{display:flex;margin:16px 0 6px;flex-wrap:wrap}
+.lt>div{padding:10px 18px}
+.lt .a{background:#fff;color:#07090e;clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%);padding-right:30px}
+.lt .a .lbl{color:#4b5568}
+.lt .a b{display:block;white-space:nowrap;font-size:clamp(40px,4.6vw,64px)}
+.lt .b{display:flex;flex-direction:column;justify-content:center;margin-left:-8px;padding-left:28px;clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 100%,0 100%);min-width:180px}
+.lt .b.s{background:var(--red)}.lt .b.d{background:var(--blue)}.lt .b.n{background:#2a3242}
+.lt .b strong{font-size:30px}.lt .b .lbl{color:#ffffffc0}
+.clock{position:relative;flex:none;width:68px;height:68px;margin:-8px 0 -10px}
+.clock svg{width:100%;height:100%;transform:rotate(-90deg)}
+.clock circle{fill:none;stroke-width:7}.clock .t{stroke:#ffffff1a}.clock .p{stroke:var(--hot);stroke-linecap:round;transition:stroke-dashoffset .25s linear}
+.clock span{position:absolute;inset:0;display:grid;place-items:center;font-size:28px}
+.clock.low .p{stroke:var(--live)}.clock.low span{color:var(--live)}
+.going{font-size:30px;color:var(--hot);animation:blink .7s steps(2) infinite;margin:4px 0}
+@keyframes blink{50%{opacity:.25}}
+.inc{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:10px 0 16px;font-size:14px;color:var(--mute)}
+.inc button{min-height:38px;padding:0 12px;background:#ffffff12;font-weight:700}
+.inc button.on{background:#fff;color:#07090e}
+.inc b{color:#fff}
+.go{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
+.go button{flex:1 1 120px;background:#ffffff14}
+.go .sold{flex:2 1 200px;min-height:64px;background:var(--hot);color:#07090e;font:800 italic 28px "Barlow Condensed",sans-serif;text-transform:uppercase}
+.go .sold.pulse{animation:glow 1s infinite}
+@keyframes glow{50%{box-shadow:0 0 0 6px #ffd23f55}}
+.big{min-height:68px;background:var(--live)!important;color:#fff;font:800 italic 30px "Barlow Condensed",sans-serif;text-transform:uppercase;padding:0 30px}
+.help{color:#c6cdda;font-size:17px;max-width:46ch;margin:6px 0 18px}
+.say{margin-top:auto;padding:12px 14px;background:#ffffff0d;border-left:4px solid var(--hot);font-size:16px}
+.hint{margin-top:14px;padding:10px 14px;background:#ffd23f1a;border-left:4px solid var(--hot);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:15px}
+.hint button{min-height:40px;background:var(--hot);color:#07090e;font-weight:700}
+.stamp{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;opacity:0;z-index:3;background:#07090ecc}
+.stamp div{text-align:center;transform:scale(1.8) skewX(-8deg)}
+.stamp b{display:block;font-size:clamp(90px,14vw,150px);color:var(--hot)}
+.stamp small{display:block;font-size:26px;color:#fff;margin-top:6px}
+.stamp.show{animation:so 2s ease-out forwards}.stamp.show div{animation:sz 2s cubic-bezier(.2,1.4,.4,1) forwards}
+@keyframes so{0%{opacity:0}8%,82%{opacity:1}100%{opacity:0}}
+@keyframes sz{0%{transform:scale(1.8) skewX(-8deg)}18%,100%{transform:scale(1) skewX(-8deg)}}
+@media(max-width:860px){.room{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.gfx{grid-column:1/-1;order:-1;min-height:0}
+  body.cap .tb.me{grid-column:1/-1;order:0}body.cap .tb:not(.me){grid-column:1/-1;order:1}body.cap .tb:not(.me) .slots,body.cap .tb:not(.me) .status{display:none}}
+@media(max-width:440px){.tb.lead::after{display:none}.tb .nm{font-size:26px}.tb .bid,.status{font-size:18px}.tb .hd,.tb .bd{padding-inline:12px}.lt .b{min-width:0}}
+</style>
+<section class="stage"><div class="wrap room" id="room">
+  <div class="tb s" id="t0"></div>
+  <div class="gfx"><div class="x tag" id="tag">Loading</div><div class="gin" id="gin"><div class="x pn">Connecting…</div></div><div class="stamp x" id="stamp"><div></div></div></div>
+  <div class="tb d" id="t1"></div>
+</div></section>
+
+<style>
+.tick{display:flex;background:#fff;color:#07090e;overflow:hidden;border-block:3px solid var(--live)}
+.tick .k{flex:none;background:var(--live);color:#fff;padding:8px 28px 8px 18px;font-size:22px;z-index:1;clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,0 100%)}
+.tick .tr{flex:1;overflow:hidden;display:flex;align-items:center}
+.tick .rl{display:flex;width:max-content;white-space:nowrap;animation:roll 40s linear infinite;font-weight:700;font-size:17px}
+.tick .rl span{flex:none;padding:0 28px;border-right:2px solid #d0d5de}
+.tick .rl span em{font-style:normal;color:var(--live)}
+@keyframes roll{to{transform:translateX(-50%)}}
+</style>
+<div class="tick"><div class="k x">Breaking</div><div class="tr"><div class="rl" id="tick"></div></div></div>
+
+<style>
+.band{padding:clamp(26px,4vw,52px) max(4vw,14px)}
+.sub{color:var(--mute);margin:-8px 0 16px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips>*{display:inline-flex;align-items:center;min-height:48px;padding:0 24px 0 18px;background:var(--panel);border:1px solid var(--line);font:700 italic 20px "Barlow Condensed",sans-serif;text-transform:uppercase;clip-path:polygon(0 0,100% 0,calc(100% - 8px) 100%,0 100%);border-radius:0}
+.chips button:not(:disabled):hover{background:#fff;color:#07090e}
+.uns{margin-top:22px}.uns h3{margin:0 0 10px;font-size:22px;color:var(--mute)}
+.uns .chips>*{border-style:dashed;color:var(--mute)}
+</style>
+<section class="band"><div class="wrap">
+  <h2 class="x">Player pool</h2>
+  <p class="sub" id="poolSub"></p>
+  <div class="chips" id="pool"></div>
+  <div class="uns" id="unsWrap"><h3 class="x">Unsold — back for round two</h3><div class="chips" id="uns"></div></div>
+</div></section>
+
+<style>
+.sq{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.sqc{background:var(--panel);border-radius:4px;overflow:hidden}
+.sqc h3{margin:0;padding:12px 18px 18px;color:#fff;font-size:32px;display:flex;justify-content:space-between;align-items:flex-end;gap:8px;flex-wrap:wrap;clip-path:polygon(0 0,100% 0,100% 80%,0 100%)}
+.sqc h3 small{font:600 14px Barlow,sans-serif;text-transform:none}
+.sqc.s h3{background:linear-gradient(120deg,var(--red),var(--redD))}.sqc.d h3{background:linear-gradient(120deg,var(--blue),var(--blueD))}
+table{width:100%;border-collapse:collapse;font-size:16px}
+td,th{padding:9px 18px;border-top:1px solid var(--line);text-align:left}
+th{font-size:13px;color:var(--mute);font-weight:600;border-top:0}
+td.r,th.r{text-align:right;white-space:nowrap}
+td.c{color:var(--mute);width:2.6em;font-weight:700}
+tr.cp td{font-weight:700;color:var(--hot)}tfoot td{font-weight:700}td.e{color:var(--mute);font-style:italic}
+@media(max-width:640px){.sq{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2 class="x">Squads</h2>
+  <div class="sq"><div class="sqc s" id="sq0"></div><div class="sqc d" id="sq1"></div></div>
+</div></section>
+
+<style>
+details.set{background:var(--panel);border-radius:4px}
+details.set summary{cursor:pointer;padding:16px 18px;font-size:24px;list-style:none}
+details.set summary::after{content:" ▸";color:var(--mute)}details.set[open] summary::after{content:" ▾"}
+.sg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:0 18px 18px}
+.sg label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute);font-weight:600}
+.sg input{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.sg .full{grid-column:1/-1}
+.note{font-size:14px;color:var(--mute);margin:0}
+.danger{background:transparent;border:1px solid var(--live);color:#ff6b81}.danger.arm{background:var(--live);color:#fff}
+.links{display:grid;gap:8px}
+.lk{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+.lk b{width:7.5em;flex:none}.lk code{flex:1;font-size:13px;color:#cbd3e1;overflow-wrap:anywhere}
+.lk button{min-height:38px;background:#ffffff14}
+@media(max-width:640px){.sg{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+</style>
+<section class="band" style="padding-top:0" id="adminBox" hidden><div class="wrap">
+  <details class="set" open><summary class="x">Admin · links &amp; settings</summary>
+    <div class="sg">
+      <div class="full links" id="links"></div>
+      <p class="note full">Send each captain only their own link and PIN. The viewer link is safe for everyone.</p>
+      <label>Team 1 name<input id="n0"></label>
+      <label>Team 2 name<input id="n1"></label>
+      <label>Bid clock (seconds, 0 = off)<input id="cClock" type="number" min="0" max="120" inputmode="numeric"></label>
+      <label>Purse per team (₹ Cr)<input id="cPurse" type="number" min="1" step="0.25" inputmode="decimal"></label>
+      <label>Base price (₹ Cr)<input id="cBase" type="number" min="0.05" step="0.05" inputmode="decimal"></label>
+      <label>Players per team (not counting captain)<input id="cSquad" type="number" min="1" max="20" inputmode="numeric"></label>
+      <p class="note full">A team's max bid always leaves enough purse to fill its remaining slots at base price. The clock only shouts “Going, going…” — you still tap SOLD.</p>
+      <button class="danger full" id="resetBtn" data-act="reset">Reset auction for everyone</button>
+    </div>
+  </details>
+</div></section>
+
+<style>
+.dock{display:none}
+@media(max-width:860px){
+  body.cap{padding-bottom:104px}
+  body.cap .dock{display:flex;gap:12px;align-items:center;position:fixed;left:0;right:0;bottom:0;z-index:20;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:#0b0e15f2;border-top:3px solid var(--line);backdrop-filter:blur(6px)}
+  .dock .pv{flex:none;line-height:1.1}.dock .pv b{display:block;font-size:26px}
+  .dock .bid,.dock .status{flex:1;min-height:68px;margin:0;font:800 italic 26px "Barlow Condensed",sans-serif;text-transform:uppercase;color:#fff;border-radius:8px}
+  .dock.s .bid{background:var(--red)}.dock.d .bid{background:var(--blue)}
+  .dock.lead .status{background:var(--hot)!important;color:#07090e;border:0}
+}
+</style>
+<div class="dock" id="dock"></div>
+
+<style>
+.modal{position:fixed;inset:0;background:#000b;display:grid;place-items:center;z-index:50;padding:16px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:22px;width:min(420px,100%);display:flex;flex-direction:column;gap:12px}
+.box h3{margin:0;font-size:32px}
+.opts{display:grid;gap:8px}
+.opts button{min-height:56px;text-align:left;font:800 italic 22px "Barlow Condensed",sans-serif;text-transform:uppercase;padding:0 18px}
+.opts .a{background:var(--hot);color:#07090e}.opts .s{background:var(--red)}.opts .d{background:var(--blue)}.opts .v{background:#ffffff14}
+.pin{display:flex;flex-direction:column;gap:10px}
+.pin input{font:700 28px Barlow,sans-serif;letter-spacing:.3em;text-align:center;min-height:60px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.pin .row{display:flex;gap:8px}.pin .row button{flex:1}
+.pin .go2{background:var(--hot);color:#07090e;font-weight:700}
+.err{color:#ff6b81;min-height:1.5em;margin:0}
+</style>
+<div class="modal" id="modal" hidden><div class="box">
+  <div id="pick"><h3 class="x">Who are you?</h3><p class="note" style="margin:6px 0 12px">Captains and the admin need a PIN.</p>
+    <div class="opts"><button class="a" data-role="admin">Admin · auctioneer</button><button class="s" data-role="susi">Captain Susi</button><button class="d" data-role="dinesh">Captain Dinesh</button><button class="v" data-role="viewer">Just watching</button></div></div>
+  <form class="pin" id="pinForm" hidden><h3 class="x" id="pinTitle"></h3>
+    <input id="pinIn" type="password" inputmode="numeric" autocomplete="off" aria-label="PIN" maxlength="12">
+    <p class="err" id="pinErr"></p>
+    <div class="row"><button type="button" data-act="pinback">Back</button><button class="go2" type="submit">Enter</button></div></form>
+</div></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="config.js"></script>
+<script>
+{
+const C=window.AUCTION_CONFIG||{},PINS=C.pins||{},ROOM=String(C.room||'main').replace(/[^\w-]/g,'')||'main';
+const PLAYERS=['Jeeva','Cavins','Govinda','Pravin','Soma','Karthi','Murali','Loki','Sanjay','Barath','Vishwa','Barani','Imran','Eshwar','Muthu','Irfan','Sathya','Akash','Yuvraj','Chenni'];
+const KEYS=['susi','dinesh'],cls=['s','d'];
+const fresh=()=>({cfg:{purse:10000,base:200,inc:100,squad:10,clock:15},teams:[{key:'susi',name:'Team Susi',cap:'Susi',buy:[]},{key:'dinesh',name:'Team Dinesh',cap:'Dinesh',buy:[]}],pool:[...PLAYERS],unsold:[],cur:null,log:[],lot:0,dl:0,ls:null,v:1,h:[]});
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>{n=Number(n);return n>=100?'₹'+(+(n/100).toFixed(2))+' Cr':'₹'+n+' L'};
+let S=null,role='viewer',off=0,seenLs,store,loaded=false;
+const now=()=>Date.now()+off;
+
+/* ---------- rules (pure, take state) ---------- */
+const spent=t=>t.buy.reduce((a,b)=>a+b.p,0);
+const purse=(s,t)=>s.cfg.purse-spent(t);
+const left=(s,t)=>Math.max(0,s.cfg.squad-t.buy.length);
+const maxBid=(s,t)=>purse(s,t)-s.cfg.base*Math.max(0,left(s,t)-1);
+const nextBid=s=>!s.cur||s.cur.lead==null?s.cfg.base:s.cur.bid+s.cfg.inc;
+const canBid=(s,i)=>{const t=s.teams[i];return !!s.cur&&s.cur.lead!==i&&left(s,t)>0&&nextBid(s)<=maxBid(s,t)};
+const sold=s=>s.teams.reduce((a,t)=>a+t.buy.length,0);
+const done=s=>!s.cur&&(s.teams.every(t=>left(s,t)===0)||(!s.pool.length&&!s.unsold.length));
+const myTeam=()=>KEYS.indexOf(role);
+const mayBid=i=>role==='admin'||myTeam()===i;
+function norm(s){if(!s)return s;s.pool=s.pool||[];s.unsold=s.unsold||[];s.log=s.log||[];s.h=s.h||[];s.teams.forEach(t=>t.buy=t.buy||[]);return s}
+
+/* ---------- stores ---------- */
+function fbStore(){
+  firebase.initializeApp(C.firebase);
+  const db=firebase.database(),ref=db.ref('auctions/'+ROOM+'/json');
+  db.ref('.info/serverTimeOffset').on('value',x=>{off=x.val()||0});
+  db.ref('.info/connected').on('value',x=>setConn(x.val()?'live':'off'));
+  return{
+    on:cb=>ref.on('value',x=>{const v=x.val();cb(v?JSON.parse(v):null)},e=>fail(e)),
+    tx:fn=>ref.transaction(cur=>{const r=fn(cur?norm(JSON.parse(cur)):null);return r===undefined?undefined:JSON.stringify(r)}).catch(fail)
+  };
+}
+function demoStore(){
+  const k='auction-demo-'+ROOM;let mem=null,cbs=[],bc=null;
+  try{bc=new BroadcastChannel(k)}catch(e){}
+  const read=()=>{let v=mem;try{v=localStorage.getItem(k)??mem}catch(e){}return v?norm(JSON.parse(v)):null};
+  const emit=()=>{const v=read();cbs.forEach(cb=>cb(v))};
+  if(bc)bc.onmessage=emit;addEventListener('storage',e=>{if(e.key===k)emit()});
+  setConn('demo');
+  return{on:cb=>{cbs.push(cb);setTimeout(()=>cb(read()),0)},
+    tx:fn=>{const r=fn(read());if(r!==undefined){const str=JSON.stringify(r);mem=str;try{localStorage.setItem(k,str)}catch(e){}if(bc)bc.postMessage(1);emit()}return Promise.resolve()}};
+}
+function setConn(m){const c=$('conn');c.classList.toggle('off',m!=='live'&&m!=='demo');c.lastElementChild.textContent=m==='live'?'Live':m==='demo'?'Demo':'Offline'}
+function fail(e){note(`<b>Couldn’t reach the database.</b> ${esc(e&&e.message||e)} — check config.js and the database rules (README step 1).`)}
+function note(h){const n=$('notice');n.innerHTML=h;n.hidden=!h}
+
+/* ---------- actions (run inside a transaction) ---------- */
+function act(fn,keep=true){
+  if(!store)return;
+  return store.tx(s=>{if(!s)return;const before=JSON.stringify({...s,h:undefined});if(fn(s)===false)return;if(keep)s.h=(s.h||[]).concat([before]).slice(-15);s.v=(s.v||0)+1;return s});
+}
+const clockFrom=s=>s.cfg.clock>0?now()+s.cfg.clock*1000:0;
+const putUp=(s,n)=>{s.lot++;s.cur={name:n,bid:0,lead:null,lot:s.lot};s.dl=clockFrom(s)};
+const A={
+  start:()=>store.tx(s=>s?undefined:fresh()),
+  bid:i=>act(s=>{if(!canBid(s,i))return false;s.cur.bid=nextBid(s);s.cur.lead=i;s.dl=clockFrom(s)}),
+  draw:()=>act(s=>{if(s.cur||!s.pool.length)return false;putUp(s,s.pool.splice(Math.floor(Math.random()*s.pool.length),1)[0])}),
+  pick:n=>act(s=>{const i=s.pool.indexOf(n);if(s.cur||i<0)return false;s.pool.splice(i,1);putUp(s,n)}),
+  sold:()=>act(s=>{const c=s.cur;if(!c||c.lead==null)return false;s.teams[c.lead].buy.push({n:c.name,p:c.bid});s.log.unshift({k:'sold',n:c.name,p:c.bid,t:c.lead});s.ls={id:(s.v||0)+1,n:c.name,t:c.lead,p:c.bid};s.cur=null;s.dl=0}),
+  unsold:()=>act(s=>{if(!s.cur)return false;s.unsold.push(s.cur.name);s.log.unshift({k:'unsold',n:s.cur.name});s.cur=null;s.dl=0}),
+  back:()=>act(s=>{if(!s.cur||s.cur.lead!=null)return false;s.pool.push(s.cur.name);s.lot--;s.cur=null;s.dl=0}),
+  re:()=>act(s=>{if(!s.unsold.length)return false;s.pool.push(...s.unsold);s.unsold=[]}),
+  inc:v=>act(s=>{s.cfg.inc=v},false),
+  rest:()=>act(s=>{const i=s.teams.findIndex(t=>left(s,t)>0);if(i<0)return false;const t=s.teams[i];const q=[...(s.cur?[s.cur.name]:[]),...s.pool,...s.unsold];s.cur=null;s.dl=0;s.pool=[];s.unsold=[];q.forEach(n=>{if(left(s,t)>0){t.buy.push({n,p:s.cfg.base});s.log.unshift({k:'sold',n,p:s.cfg.base,t:i})}else s.pool.push(n)})}),
+  undo:()=>store.tx(s=>{if(!s||!s.h.length)return;const h=s.h.slice(),p=norm(JSON.parse(h.pop()));p.h=h;p.v=(s.v||0)+1;return p}),
+  reset:()=>store.tx(s=>{const f=fresh();if(s){f.cfg=s.cfg;f.teams.forEach((t,i)=>t.name=s.teams[i].name);f.v=(s.v||0)+1}return f}),
+  cfg:fn=>act(fn)
+};
+
+/* ---------- roles ---------- */
+const RK='auction-role-'+ROOM;
+function getSaved(){try{return localStorage.getItem(RK)}catch(e){return null}}
+function setRole(r){role=r;try{localStorage.setItem(RK,r)}catch(e){}
+  if(location.hash.slice(1)!==r&&r!=='viewer')history.replaceState(null,'','#'+r);if(r==='viewer'&&location.hash)history.replaceState(null,'',location.pathname+location.search);render()}
+let pinFor=null;
+function openWho(r){$('modal').hidden=false;if(r&&r!=='viewer'){askPin(r)}else{$('pick').hidden=false;$('pinForm').hidden=true}}
+function askPin(r){pinFor=r;$('pick').hidden=true;$('pinForm').hidden=false;$('pinErr').textContent='';$('pinIn').value='';
+  $('pinTitle').textContent=r==='admin'?'Admin PIN':'Captain '+(r==='susi'?'Susi':'Dinesh')+' PIN';setTimeout(()=>$('pinIn').focus(),50)}
+$('pinForm').addEventListener('submit',e=>{e.preventDefault();
+  if(String($('pinIn').value).trim()===String(PINS[pinFor]??'')){ $('modal').hidden=true;setRole(pinFor)}
+  else{$('pinErr').textContent='Wrong PIN — try again.';$('pinIn').value=''}});
+
+/* ---------- render ---------- */
+function steps(s){
+  const k=!s?1:done(s)?4:!s.cur?1:s.cur.lead==null?2:3;
+  const d=[['1','Draw a player','Admin draws or picks a name'],['2','Teams bid','Captains tap BID on their phones'],['3','Sold!','Admin taps SOLD']];
+  $('steps').innerHTML=d.map((x,i)=>`<div class="st ${k===i+1?'on':''} ${k>i+1?'ok':''}"><b class="x">${k>i+1?'✓':x[0]}</b><div><strong>${x[1]}</strong><small>${x[2]}</small></div></div>`).join('');
+}
+function bidUI(s,i){
+  const t=s.teams[i],c=s.cur,lead=c&&c.lead===i;
+  let label;
+  if(left(s,t)===0)label='Squad full';else if(!c)label='Waiting for player';else if(lead)label='★ Highest bid';
+  else if(nextBid(s)>maxBid(s,t))label='Out of budget';else label='Bid '+fmt(nextBid(s));
+  return mayBid(i)&&canBid(s,i)?`<button class="bid" data-bid="${i}">${label}</button>`:`<div class="status">${label}</div>`;
+}
+function team(s,i){
+  const t=s.teams[i],lead=s.cur&&s.cur.lead===i,el=$('t'+i);
+  el.classList.toggle('lead',!!lead);el.classList.toggle('me',myTeam()===i);
+  el.innerHTML=`<div class="hd"><div class="x nm">${esc(t.name)}${myTeam()===i?'<span class="you">You</span>':''}</div><div class="cp">Captain ${esc(t.cap)}</div></div>
+  <div class="bd"><div><div class="lbl">Purse left</div><div class="x pv">${fmt(purse(s,t))}</div></div>
+  <div class="slots-w"><div class="lbl">Squad ${t.buy.length} / ${s.cfg.squad}</div><div class="slots">${Array.from({length:s.cfg.squad},(_,k)=>`<i class="${k<t.buy.length?'f':''}"></i>`).join('')}</div></div>
+  <div class="mx">Max bid <b>${left(s,t)?fmt(maxBid(s,t)):'—'}</b></div>${bidUI(s,i)}</div>`;
+}
+function stage(s){
+  const adm=role==='admin';let h='',tag='On the block';
+  if(!s){tag='Not started';
+    h=adm?`<div class="x pn">Ready?</div><p class="help">Open the auction. Captains on their phones will see it go live.</p><div class="go"><button class="big" data-act="start">Start auction</button></div>`
+         :`<div class="x pn">Stand by</div><p class="help">The auctioneer hasn’t opened the auction yet. This screen updates by itself.</p>`;
+  }else if(s.cur){
+    const c=s.cur,ld=c.lead;
+    h=`<div class="r1"><div class="lbl">Lot ${c.lot} of ${PLAYERS.length}</div>${s.dl?`<div class="clock x" id="clock"><svg viewBox="0 0 80 80"><circle class="t" cx="40" cy="40" r="34"/><circle class="p" id="arc" cx="40" cy="40" r="34" stroke-dasharray="213.6" stroke-dashoffset="0"/></svg><span id="secs"></span></div>`:''}</div>
+    <div class="x pn">${esc(c.name)}</div>
+    <div class="lt"><div class="a"><div class="lbl">${ld==null?'Base price':'Current bid'}</div><b class="x">${fmt(ld==null?s.cfg.base:c.bid)}</b></div>
+    <div class="b ${ld==null?'n':cls[ld]}"><div class="lbl">${ld==null?'Waiting for':'Held by'}</div><strong class="x">${ld==null?'First bid':esc(s.teams[ld].name)}</strong></div></div>
+    <div class="x going" id="going" hidden>Going… going…</div>`;
+    if(adm)h+=`<div class="inc">Each bid adds ${[25,50,100,200,500].map(v=>`<button data-inc="${v}" class="${s.cfg.inc===v?'on':''}">+${fmt(v)}</button>`).join('')}</div>
+      <div class="go"><button class="sold" id="soldBtn" data-act="sold" ${ld==null?'disabled':''}>Sold!</button><button data-act="unsold">Unsold</button>${ld==null?'<button data-act="back">Put back</button>':''}</div>`;
+    else if(myTeam()>-1){const i=myTeam();h+=`<div class="say">${c.lead===i?'You’re the highest bidder. Wait — or the other captain may raise.':canBid(s,i)?`Tap <b>BID ${fmt(nextBid(s))}</b> to raise by ${fmt(s.cfg.inc)}.`:left(s,s.teams[i])===0?'Your squad is full.':'This is above your max bid.'}</div>`}
+    else h+=`<div class="say">Each bid adds ${fmt(s.cfg.inc)}.</div>`;
+  }else if(done(s)){tag='Full time';
+    h=`<div class="x pn">Auction<br>complete</div><p class="help">Both squads are locked in. Copy the results for the group chat.</p><div class="go"><button class="big" data-act="copy">Copy results</button></div>`;
+  }else if(!s.pool.length){tag='Round two';
+    h=`<div class="x pn">${s.unsold.length} unsold</div>`+(adm?`<p class="help">Bring the unsold players back for another go.</p><div class="go"><button class="big" data-act="re">Re-auction unsold</button></div>`:`<p class="help">Waiting for the auctioneer…</p>`);
+  }else{tag=sold(s)?'Next up':'Welcome';
+    h=`<div class="lbl">${sold(s)} of ${PLAYERS.length} sold · ${s.pool.length} in the pool</div><div class="x pn">${sold(s)?'Who’s next?':'Let’s go!'}</div>`+
+      (adm?`<p class="help">Draw a random player, or tap a name in the pool below.</p><div class="go"><button class="big" data-act="draw">🎲 Draw player</button></div>`
+          :`<p class="help">Waiting for the auctioneer to bring the next player…</p>`);
+  }
+  if(s&&adm){const full=s.teams.findIndex(t=>left(s,t)===0),o=1-full;
+    if(full>-1&&left(s,s.teams[o])>0&&(s.pool.length||s.unsold.length||s.cur))h+=`<div class="hint"><span>${esc(s.teams[full].name)} is full — everyone left goes to ${esc(s.teams[o].name)}.</span><button data-act="rest">Give them at base price</button></div>`}
+  $('tag').textContent=tag;$('gin').innerHTML=h;
+}
+function dock(s){
+  const i=myTeam(),d=$('dock');if(i<0||!s){d.innerHTML='';return}
+  const t=s.teams[i];d.className='dock '+cls[i]+(s.cur&&s.cur.lead===i?' lead':'');
+  d.innerHTML=`<div class="pv"><span class="lbl">Purse</span><b class="x">${fmt(purse(s,t))}</b></div>${bidUI(s,i)}`;
+}
+function ticker(s){
+  if(!s){$('tick').innerHTML='<span><em>LIVE</em> Auction Night — captains Susi and Dinesh build their XIs</span>'.repeat(2);return}
+  const it=s.log.slice(0,12).map(l=>l.k==='sold'?`<span><em>SOLD</em> ${esc(l.n)} to ${esc(s.teams[l.t].name)} for ${fmt(l.p)}</span>`:`<span><em>UNSOLD</em> ${esc(l.n)} goes back to the pool</span>`);
+  const big=s.teams.flatMap((t,i)=>t.buy.map(b=>({...b,i}))).sort((a,b)=>b.p-a.p)[0];
+  if(big)it.unshift(`<span><em>TOP BUY</em> ${esc(big.n)} · ${fmt(big.p)} · ${esc(s.teams[big.i].name)}</span>`);
+  it.push(...s.teams.map(t=>`<span>${esc(t.name)}: ${t.buy.length} bought · ${fmt(purse(s,t))} left</span>`));
+  if(!s.log.length)it.unshift('<span><em>LIVE</em> Welcome to Auction Night — captains Susi and Dinesh build their XIs</span>');
+  $('tick').innerHTML=it.join('')+it.join('');
+}
+function pool(s){
+  const p=s?s.pool:PLAYERS,adm=role==='admin';
+  $('poolSub').textContent=!p.length?'Everyone has been drawn.':adm?(s&&s.cur?`${p.length} waiting · finish ${s.cur.name} first, then pick the next`:`${p.length} waiting · tap a name to put him on the block`):`${p.length} players still to come`;
+  $('pool').innerHTML=p.map(n=>adm&&s?`<button data-pick="${esc(n)}" ${s.cur?'disabled':''}>${esc(n)}</button>`:`<span>${esc(n)}</span>`).join('');
+  const u=s?s.unsold:[];$('unsWrap').hidden=!u.length;$('uns').innerHTML=u.map(n=>`<span>${esc(n)}</span>`).join('');
+}
+function squads(s){
+  const ss=s||fresh();
+  ss.teams.forEach((t,i)=>{
+    const rows=t.buy.map((b,k)=>`<tr><td class="c">${k+1}</td><td>${esc(b.n)}</td><td class="r">${fmt(b.p)}</td></tr>`).join('')||'<tr><td></td><td class="e" colspan="2">No buys yet</td></tr>';
+    $('sq'+i).innerHTML=`<h3 class="x">${esc(t.name)}<small>${t.buy.length+1} of ${ss.cfg.squad+1} · ${fmt(purse(ss,t))} left</small></h3>
+    <table><thead><tr><th>#</th><th>Player</th><th class="r">Price</th></tr></thead><tbody><tr class="cp"><td class="c">C</td><td>${esc(t.cap)} (captain)</td><td class="r">—</td></tr>${rows}</tbody>
+    <tfoot><tr><td></td><td>Spent</td><td class="r">${fmt(spent(t))}</td></tr></tfoot></table>`});
+}
+function admin(s){
+  const adm=role==='admin';$('adminBox').hidden=!adm;$('undoBtn').hidden=!adm;
+  if(!adm)return;
+  $('undoBtn').disabled=!s||!s.h.length;
+  const base=location.href.split('#')[0];
+  $('links').innerHTML=[['Captain Susi','#susi'],['Captain Dinesh','#dinesh'],['Viewers','']].map(([l,h])=>`<div class="lk"><b>${l}</b><code>${esc(base+h)}</code><button data-copy="${esc(base+h)}">Copy</button></div>`).join('');
+  if(!s)return;
+  const set=(id,v)=>{if(document.activeElement!==$(id))$(id).value=v};
+  set('n0',s.teams[0].name);set('n1',s.teams[1].name);set('cPurse',s.cfg.purse/100);set('cBase',s.cfg.base/100);set('cSquad',s.cfg.squad);set('cClock',s.cfg.clock);
+}
+function render(){
+  const s=S;document.body.classList.toggle('cap',myTeam()>-1);
+  const rb=$('roleBtn');rb.textContent=role==='admin'?'Admin':role==='viewer'?'Viewer ▾':'Captain '+(role==='susi'?'Susi':'Dinesh');rb.className='role '+(role==='admin'?'a':role==='susi'?'s':role==='dinesh'?'d':'');
+  steps(s);
+  if(s){team(s,0);team(s,1)}else{const f=fresh();team(f,0);team(f,1)}
+  stage(s);dock(s);ticker(s);pool(s);squads(s);admin(s);tickClock();
+  $('lotno').innerHTML=`<b>${s?sold(s):0}</b> / ${PLAYERS.length} sold`;
+}
+function tickClock(){
+  const cl=$('clock'),s=S;if(!cl||!s||!s.dl||!s.cur)return;
+  const tot=s.cfg.clock*1000,ms=Math.max(0,Math.min(tot,s.dl-now())),sec=Math.ceil(ms/1000);
+  $('secs').textContent=sec;$('arc').setAttribute('stroke-dashoffset',(213.6*(1-ms/tot)).toFixed(1));
+  cl.classList.toggle('low',sec<=5);
+  const over=ms===0&&s.cur.lead!=null;$('going').hidden=!over;const sb=$('soldBtn');if(sb)sb.classList.toggle('pulse',over);
+}
+function stamp(ls){
+  if(!S)return;const st=$('stamp');
+  st.firstElementChild.innerHTML=`<b>Sold!</b><small>${esc(ls.n)} → ${esc(S.teams[ls.t].name)} · ${fmt(ls.p)}</small>`;
+  st.classList.remove('show');void st.offsetWidth;st.classList.add('show');
+  if(navigator.vibrate&&myTeam()===ls.t)try{navigator.vibrate([80,60,160])}catch(e){}
+}
+function results(){
+  const s=S||fresh();let o='🏏 AUCTION NIGHT — RESULTS\n';
+  s.teams.forEach(t=>{o+=`\n${t.name} (Captain: ${t.cap}) · spent ${fmt(spent(t))}, left ${fmt(purse(s,t))}\n`;t.buy.forEach((b,k)=>o+=`${k+1}. ${b.n} – ${fmt(b.p)}\n`)});
+  if(s.unsold.length)o+=`\nUnsold: ${s.unsold.join(', ')}\n`;if(s.pool.length)o+=`\nNot yet auctioned: ${s.pool.join(', ')}\n`;return o;
+}
+function copy(text,btn){const old=btn.textContent;const m=t=>{btn.textContent=t;setTimeout(()=>btn.textContent=old,1500)};
+  try{navigator.clipboard.writeText(text).then(()=>m('Copied ✓'),()=>m('Copy blocked'))}catch(e){m('Copy blocked')}}
+
+/* ---------- events ---------- */
+let armT=null;
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;
+  if(b.dataset.role){const r=b.dataset.role;if(r==='viewer'){$('modal').hidden=true;setRole('viewer')}else askPin(r);return}
+  if(b.dataset.copy){copy(b.dataset.copy,b);return}
+  const a=b.dataset.act;
+  if(a==='who'){openWho();return}
+  if(a==='pinback'){$('pick').hidden=false;$('pinForm').hidden=true;return}
+  if(a==='copy'){copy(results(),b);return}
+  if(b.dataset.bid!=null){const i=+b.dataset.bid;if(mayBid(i))A.bid(i);return}
+  if(role!=='admin')return;
+  if(b.dataset.inc){A.inc(+b.dataset.inc);return}
+  if(b.dataset.pick!=null){A.pick(b.dataset.pick);scrollTo({top:0,behavior:'smooth'});return}
+  if(a==='reset'){
+    if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Tap again — this clears it for everyone';clearTimeout(armT);armT=setTimeout(()=>{b.classList.remove('arm');b.textContent='Reset auction for everyone'},3000)}
+    else{clearTimeout(armT);b.classList.remove('arm');b.textContent='Reset auction for everyone';A.reset()}return}
+  if(A[a]&&a!=='cfg'&&a!=='bid'&&a!=='pick'&&a!=='inc')A[a]();
+});
+const num=(id,min,fn,cr)=>$(id).addEventListener('change',e=>{if(role!=='admin')return;const v=Math.round(+e.target.value*(cr?100:1));if(!(v>=min)){render();return}A.cfg(s=>fn(s,v))});
+num('cPurse',1,(s,v)=>{const need=Math.max(...s.teams.map(t=>spent(t)+s.cfg.base*left(s,t)));s.cfg.purse=Math.max(v,need)},1);
+num('cBase',5,(s,v)=>{s.cfg.base=v},1);
+num('cSquad',1,(s,v)=>{s.cfg.squad=Math.min(20,Math.max(v,...s.teams.map(t=>t.buy.length)))});
+num('cClock',0,(s,v)=>{s.cfg.clock=Math.min(120,v);if(s.cur)s.dl=clockFrom(s)});
+[0,1].forEach(i=>$('n'+i).addEventListener('change',e=>{if(role!=='admin')return;const v=e.target.value.trim().slice(0,30);if(v)A.cfg(s=>{s.teams[i].name=v});else render()}));
+addEventListener('hashchange',()=>{const r=location.hash.slice(1);if(['admin','susi','dinesh'].includes(r)&&r!==role)openWho(r)});
+
+/* ---------- boot ---------- */
+const fbReady=C.firebase&&C.firebase.apiKey&&!/^PASTE/.test(C.firebase.apiKey)&&window.firebase;
+try{store=fbReady?fbStore():demoStore()}catch(e){fail(e);store=demoStore()}
+if(!fbReady)note('<b>Demo mode.</b> Works across tabs on this device only. Add your Firebase details to config.js to use it across phones (README step 1).');
+store.on(s=>{S=norm(s);loaded=true;
+  const id=S&&S.ls?S.ls.id:0;if(seenLs!==undefined&&id&&id!==seenLs)stamp(S.ls);seenLs=id;render()});
+const want=location.hash.slice(1),saved=getSaved();
+if(['admin','susi','dinesh'].includes(want)){if(saved===want)role=want;else setTimeout(()=>openWho(want),0)}
+else if(saved&&saved!=='viewer'&&!want){role=saved}
+render();
+setInterval(tickClock,250);
+}
+</script>
+</body>
+</html>
