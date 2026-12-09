@@ -8,7 +8,7 @@ window.AUCTION_CONFIG = {
   //    or the legacy "anon public" key in place of PASTE_KEY_HERE.
   supabase: {
     url: "https://vglwbylqrhzjzjkjzhil.supabase.co",
-    anonKey: "sb_publishable_…"
+    anonKey: "sb_publishable_z3IHPfY1UOcCv6JCOROx2g_INxnmg8d"
   },
 
   // 2) PINs — change these if you like.
