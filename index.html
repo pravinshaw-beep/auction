@@ -252,8 +252,7 @@ details.set summary::after{content:" ▸";color:var(--mute)}details.set[open] su
     <div class="row"><button type="button" data-act="pinback">Back</button><button class="go2" type="submit">Enter</button></div></form>
 </div></div>
 
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
 <script>
 {
@@ -281,14 +280,30 @@ const mayBid=i=>role==='admin'||myTeam()===i;
 function norm(s){if(!s)return s;s.pool=s.pool||[];s.unsold=s.unsold||[];s.log=s.log||[];s.h=s.h||[];s.teams.forEach(t=>t.buy=t.buy||[]);return s}
 
 /* ---------- stores ---------- */
-function fbStore(){
-  firebase.initializeApp(C.firebase);
-  const db=firebase.database(),ref=db.ref('auctions/'+ROOM+'/json');
-  db.ref('.info/serverTimeOffset').on('value',x=>{off=x.val()||0});
-  db.ref('.info/connected').on('value',x=>setConn(x.val()?'live':'off'));
+function sbStore(){
+  const sb=window.supabase.createClient(C.supabase.url,C.supabase.anonKey);
+  let ver=-1;const cbs=[];
+  const apply=row=>{if(!row){if(ver<0){ver=0;cbs.forEach(cb=>cb(null))}return}if(row.v<=ver)return;ver=row.v;const s=row.json?JSON.parse(row.json):null;cbs.forEach(cb=>cb(s))};
+  const fetchRow=async()=>{const {data,error}=await sb.from('auctions').select('json,v').eq('room',ROOM).maybeSingle();if(error)throw error;return data};
+  const refresh=()=>fetchRow().then(apply).catch(fail);
+  sb.rpc('now_ms').then(({data})=>{if(data)off=Number(data)-Date.now()});
+  sb.channel('auction-'+ROOM).on('postgres_changes',{event:'*',schema:'public',table:'auctions',filter:'room=eq.'+ROOM},p=>{if(p.new&&p.new.v!=null)apply(p.new)})
+    .subscribe(st=>{setConn(st==='SUBSCRIBED'?'live':'off');if(st==='SUBSCRIBED')refresh()});
+  setInterval(refresh,4000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
   return{
-    on:cb=>ref.on('value',x=>{const v=x.val();cb(v?JSON.parse(v):null)},e=>fail(e)),
-    tx:fn=>ref.transaction(cur=>{const r=fn(cur?norm(JSON.parse(cur)):null);return r===undefined?undefined:JSON.stringify(r)}).catch(fail)
+    on:cb=>{cbs.push(cb);refresh()},
+    tx:async fn=>{try{
+      for(let i=0;i<6;i++){
+        const r=await fetchRow(),cur=r&&r.json?norm(JSON.parse(r.json)):null,out=fn(cur);
+        if(out===undefined)return;
+        const str=JSON.stringify(out);
+        if(!r){const {error}=await sb.from('auctions').insert({room:ROOM,json:str,v:1});if(!error){apply({json:str,v:1});return}continue}
+        const {data,error}=await sb.from('auctions').update({json:str,v:r.v+1,updated_at:new Date().toISOString()}).eq('room',ROOM).eq('v',r.v).select('v');
+        if(error)throw error;
+        if(data&&data.length){apply({json:str,v:r.v+1});return}
+      }
+      note('<b>Busy!</b> Someone else tapped at the same moment — tap again.');setTimeout(()=>note(''),2500);
+    }catch(e){fail(e)}}
   };
 }
 function demoStore(){
@@ -302,7 +317,7 @@ function demoStore(){
     tx:fn=>{const r=fn(read());if(r!==undefined){const str=JSON.stringify(r);mem=str;try{localStorage.setItem(k,str)}catch(e){}if(bc)bc.postMessage(1);emit()}return Promise.resolve()}};
 }
 function setConn(m){const c=$('conn');c.classList.toggle('off',m!=='live'&&m!=='demo');c.lastElementChild.textContent=m==='live'?'Live':m==='demo'?'Demo':'Offline'}
-function fail(e){note(`<b>Couldn’t reach the database.</b> ${esc(e&&e.message||e)} — check config.js and the database rules (README step 1).`)}
+function fail(e){note(`<b>Couldn’t reach the database.</b> ${esc(e&&e.message||e)} — check your internet; it retries by itself.`)}
 function note(h){const n=$('notice');n.innerHTML=h;n.hidden=!h}
 
 /* ---------- actions (run inside a transaction) ---------- */
@@ -486,9 +501,9 @@ num('cClock',0,(s,v)=>{s.cfg.clock=Math.min(120,v);if(s.cur)s.dl=clockFrom(s)});
 addEventListener('hashchange',()=>{const r=location.hash.slice(1);if(['admin','susi','dinesh'].includes(r)&&r!==role)openWho(r)});
 
 /* ---------- boot ---------- */
-const fbReady=C.firebase&&C.firebase.apiKey&&!/^PASTE/.test(C.firebase.apiKey)&&window.firebase;
-try{store=fbReady?fbStore():demoStore()}catch(e){fail(e);store=demoStore()}
-if(!fbReady)note('<b>Demo mode.</b> Works across tabs on this device only. Add your Firebase details to config.js to use it across phones (README step 1).');
+const sbReady=C.supabase&&C.supabase.url&&C.supabase.anonKey&&!/^PASTE/.test(C.supabase.anonKey)&&window.supabase;
+try{store=sbReady?sbStore():demoStore()}catch(e){fail(e);store=demoStore()}
+if(!sbReady)note('<b>Demo mode.</b> Works across tabs on this device only. Add the Supabase details to config.js to use it across phones.');
 store.on(s=>{S=norm(s);loaded=true;
   const id=S&&S.ls?S.ls.id:0;if(seenLs!==undefined&&id&&id!==seenLs)stamp(S.ls);seenLs=id;render()});
 const want=location.hash.slice(1),saved=getSaved();
